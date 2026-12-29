@@ -1,4 +1,4 @@
-"""The two figures of the evaluation.
+"""The three figures of the evaluation.
 
     python -m experiments.figures [FOLDER] [--out figures]"""
 import argparse
@@ -7,6 +7,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+import numpy as np
 
 from experiments.tables import FRACTIONS, NAMES, RESULTS, STATES, count, load
 
@@ -69,6 +70,27 @@ def cpu_figure(methods, full):
     return fig
 
 
+def risk_figure(full):
+    """Share of wrong answers when the problems are accepted from the lowest R-hat to the highest;
+    the markers are the rules of the paper."""
+    fig, ax = plt.subplots(figsize=(6.3, 2.6))
+    for m in ('direct', 'gibbs', 'gibby', 'search'):
+        t = full[full['method'] == m]
+        color, marker, line = CURVES.get(m, (BLUE, '*', 'none'))
+        if m != 'search':
+            wrong = (t.fillna({'rhat': np.inf}).sort_values('rhat', kind='stable')['error'] > 0.05).cumsum()
+            n = np.arange(1, len(t) + 1)
+            ax.plot(100 * n / len(t), 100 * wrong / n, color=color, ls=line, lw=1.6)
+        given = t[t['answers']]
+        ax.plot(100 * len(given) / len(t), 100 * (given['error'] > 0.05).mean(), color=color,
+                marker=marker, ls=line, ms=12 if m == 'search' else 7, mec='white', mew=0.8,
+                label=NAMES[m], zorder=4, clip_on=False)
+    ax.set(xlim=(50, 100.5), ylim=(-0.3, 10), xlabel='Problems in which the answer is accepted (%)',
+           ylabel='Wrong, of those (%)')
+    fig.legend(*ax.get_legend_handles_labels(), loc='upper center', ncol=4, bbox_to_anchor=(0.5, 0.0))
+    return fig
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('folder', nargs='?', default=RESULTS)
@@ -79,7 +101,8 @@ def main():
     full = methods[methods['fraction'] == 1]
     cli.out.mkdir(parents=True, exist_ok=True)
     with plt.rc_context(STYLE):
-        for name, fig in (('states', states_figure(full)), ('cpu', cpu_figure(methods, full))):
+        for name, fig in (('states', states_figure(full)), ('cpu', cpu_figure(methods, full)),
+                          ('risk', risk_figure(full))):
             for ending in ('pdf', 'png'):
                 fig.savefig(cli.out / f'{name}.{ending}', dpi=200, bbox_inches='tight')
 

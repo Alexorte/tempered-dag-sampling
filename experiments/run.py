@@ -45,6 +45,10 @@ def main():
     parser.add_argument('--methods', nargs='+', default=['search', 'direct'], choices=METHODS)
     parser.add_argument('--run', type=int, default=0, help='another seed for direct and gibbs')
     parser.add_argument('--threads', type=int, default=4)
+    parser.add_argument('--paper-budget', action='store_true',
+                        help='take the budget from results/search.csv, without running tempered search')
+    parser.add_argument('--times', type=int, default=1,
+                        help='give the other methods this many times the budget')
     parser.add_argument('--out', type=Path, default=Path('runs'))
     cli = parser.parse_args()
     dataset, group = None, 'constructed'
@@ -61,12 +65,17 @@ def main():
     key = {'group': group, 'problem': cli.problem}
     cli.out.mkdir(parents=True, exist_ok=True)
     path = cli.out / f'search_{group}_{cli.problem}.csv'
-    if not path.exists():
+    if cli.paper_budget:
+        rows = pd.read_csv(datasets.ROOT / 'results' / 'search.csv')
+        ours = rows[(rows.group == group) & (rows.problem == cli.problem)].iloc[0]
+    elif not path.exists():
         pd.DataFrame([{**key, **search_row(sets, exact, cli.threads)}]).to_csv(path, index=False)
-    ours = pd.read_csv(path).iloc[0]
+    if not cli.paper_budget:
+        ours = pd.read_csv(path).iloc[0]
     print(ours.to_string(), flush=True)
     sets.cpu_time_s = float(ours['parent_sets_cpu_s'])   # the same charge for all the methods
-    budget = float(ours['budget_s'])
+    budget = cli.times * float(ours['budget_s'])
+    suffix = f'_x{cli.times}' if cli.times > 1 else ''
     for method in cli.methods:
         if method == 'search':
             continue
@@ -85,7 +94,7 @@ def main():
             continue
         table = pd.DataFrame([{**key, 'method': method, 'run': cli.run, 'budget_s': budget, **row}
                               for row in rows])
-        table.to_csv(cli.out / f'methods_{group}_{cli.problem}_{method}_{cli.run}.csv', index=False)
+        table.to_csv(cli.out / f'methods_{group}_{cli.problem}_{method}_{cli.run}{suffix}.csv', index=False)
         print(table.to_string(index=False), flush=True)
 
 

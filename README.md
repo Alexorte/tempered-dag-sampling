@@ -1,8 +1,8 @@
 # Tempered DAG sampling
 
 Edge probabilities of discrete Bayesian networks, from data, **that say when they cannot be
-trusted**. This is the code of the paper *Edge probabilities in Bayesian networks that warn when they
-are not reliable* (in preparation).
+trusted**. This is the code of the paper *When can we trust posterior edge probabilities? Exact benchmarks
+for Bayesian network sampling* (in preparation).
 
 A sampler of graphs always returns numbers, also when its chains have missed part of the posterior.
 The two methods here return the probabilities together with a decision: they answer, or they abstain.
@@ -89,6 +89,9 @@ everything in advance, for example if the machine of the experiments has no Inte
 CPU time that tempered search spends, so the numbers of steps, and with them the errors, change a
 little from one machine to another; tempered search does not depend on the time. It takes from minutes
 of 4 cores (Asia) to hours (Hailfinder and Alarm).
+
+`--paper-budget` takes the budget from `results/search.csv` instead of running tempered search, and
+`--times 16` multiplies it, to see what the other methods do with more CPU.
 
 The two external methods are not included:
 
