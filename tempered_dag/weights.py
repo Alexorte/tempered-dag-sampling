@@ -100,7 +100,8 @@ class ZoneWeights:
         for c in chains:
             for z in self.weighed[c]:
                 chosen = spread(np.flatnonzero(zones[c] == z), GRAPHS_PER_CHAIN)
-                best = min({peaks[c][j] for j in chosen}, key=lambda k: (-maxima.scores[k], k))
+                # If scores tie, the first one of the set, as in the experiments of the paper
+                best = min({peaks[c][j] for j in chosen}, key=lambda k: -maxima.scores[k])
                 tasks.append((samples[c][chosen], class_of(best)))
                 places.append((c, z, class_of(best).log_score))
         # The equations: from every zone to the best classes of each zone, among all the chains
