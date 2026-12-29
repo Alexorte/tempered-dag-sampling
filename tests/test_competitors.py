@@ -1,4 +1,4 @@
-"""The other methods against every graph of a small problem, edge by edge and with directions."""
+"""The other methods against the exact answer of a small problem, edge by edge and with directions."""
 import os
 import shutil
 
@@ -7,7 +7,8 @@ import pytest
 from conftest import sample
 from reference import all_dags, edge_probabilities
 
-from experiments.competitors import _bidag_chain, ais_run
+from experiments.competitors import _bidag_chain, _gibby_chain, ais_run, write_scores
+from experiments.exact import _connected_tables, edge_posteriors
 from tempered_dag import ParentSets
 from tempered_dag.graphs import adjacency
 
@@ -40,3 +41,18 @@ def test_bidag(problem):
     graphs, _ = _bidag_chain(codes, levels, 200_000, 5, 'full', forbidden, None)
     kept = np.asarray(graphs)[len(graphs) // 10:]
     np.testing.assert_allclose(np.mean([adjacency(g) for g in kept], axis=0), exact, atol=0.03)
+
+
+@pytest.mark.skipif('GIBBY' not in os.environ, reason='no Gibby')
+def test_gibby(tmp_path):
+    """Also the raw frequencies of its graphs, but with seven variables, because the program breaks
+    with fewer, and against the exact posterior of the experiments."""
+    data, states, _, _ = sample(7, 60, 1)
+    allowed = ~np.eye(7, dtype=bool)
+    allowed[1, 0] = allowed[0, 3] = False
+    sets = ParentSets.from_data(data, states, allowed=allowed, prune=np.inf)
+    exact, _ = edge_posteriors(_connected_tables(sets, list(range(7)), {})[0])
+    write_scores(sets, tmp_path / 'scores.jkl')
+    _, graphs, _, _ = _gibby_chain(tmp_path / 'scores.jkl', tmp_path / 'chain', 7, 5_000, 7,
+                                   lambda i: i > 500)
+    np.testing.assert_allclose(np.mean([adjacency(g) for g in graphs], axis=0), exact, atol=0.03)

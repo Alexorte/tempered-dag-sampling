@@ -189,6 +189,17 @@ def _read_graphs(lines, d, keep):
     return np.array(kept, dtype=np.int64), np.array(graphs, dtype=np.int64).reshape(-1, d)
 
 
+def write_scores(sets, path):
+    """The parent sets and their scores, in the format it reads."""
+    with open(path, 'w') as f:
+        f.write(f'{sets.num_variables}\n')
+        for v, (masks, values) in enumerate(sets.lists):
+            f.write(f'{v} {len(masks)}\n')
+            for mask, value in zip(masks.tolist(), values.tolist()):
+                parents = [str(u) for u in range(sets.num_variables) if mask >> u & 1]
+                f.write(' '.join([repr(value), str(len(parents)), *parents]) + '\n')
+
+
 def _gibby_chain(scores, folder, seed, iterations, d, keep):
     """One chain; its graphs are read from a named pipe while it runs. Returns (iterations,
     graphs, CPU to read the scores, CPU of the iterations)."""
@@ -242,13 +253,7 @@ def gibby(sets, exact, budget, threads=4):
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(min(threads, chains)) as pool:
         folder, begin = Path(folder), time.process_time()
         scores = folder / 'scores.jkl'
-        with open(scores, 'w') as f:
-            f.write(f'{d}\n')
-            for v, (masks, values) in enumerate(sets.lists):
-                f.write(f'{v} {len(masks)}\n')
-                for mask, value in zip(masks.tolist(), values.tolist()):
-                    parents = [str(u) for u in range(d) if mask >> u & 1]
-                    f.write(' '.join([repr(value), str(len(parents)), *parents]) + '\n')
+        write_scores(sets, scores)
         writing = time.process_time() - begin
 
         def batch(name, seed, iterations, keep=lambda i: False, count=chains):

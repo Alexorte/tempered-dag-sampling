@@ -97,6 +97,7 @@ The two external methods are not included:
 
 - **Gibby** (<https://github.com/sums-of-products/gibby>, GPL-3.0):
   `g++ -std=c++17 -march=native -O3 -o gibby gibby.cpp`, and `export GIBBY=/path/to/gibby`.
+  The paper used the version of 15 November 2026 (SHA-256 of `gibby.cpp`: `decc9f528837c49e054a591c90439c3c37740044ba551ba8a63139ce478de56b`).
 - **BiDAG** 2.1.4 (CRAN): see `experiments/bidag-environment.yml`, and `export RSCRIPT=/path/to/Rscript`.
 
 ## Tests
