@@ -201,12 +201,12 @@ def write_scores(sets, path):
                 f.write(' '.join([repr(value), str(len(parents)), *parents]) + '\n')
 
 
-def _gibby_chain(scores, folder, seed, iterations, d, keep):
+def _gibby_chain(scores, folder, seed, iterations, d, keep, reversals=True):
     """One chain; its graphs are read from a named pipe while it runs. Returns (iterations,
     graphs, CPU to read the scores, CPU of the iterations)."""
     results = folder / 'results'
     results.mkdir(parents=True)
-    pipe = results / f'{scores.stem}_gibby_dags_R{seed}_FBM-REV-MBRrev.txt'
+    pipe = results / f'{scores.stem}_gibby_dags_R{seed}_FBM-{"REV-" * reversals}MBRrev.txt'
     os.mkfifo(pipe)
     read = {}
 
@@ -221,7 +221,7 @@ def _gibby_chain(scores, folder, seed, iterations, d, keep):
     with open(folder / 'gibby.log', 'w') as log:
         process = subprocess.Popen(
             [os.environ['GIBBY'], str(scores), '-d', str(MAX_PARENTS), '-p', '0', '-P', '0', '-R',
-             str(seed), '-iter', str(iterations), '-burnin', '0'],
+             str(seed), '-iter', str(iterations), '-burnin', '0', *([] if reversals else ['-REV', '0'])],
             cwd=folder, stdout=log, stderr=subprocess.STDOUT)
         _, status, usage = os.wait4(process.pid, 0)
         process.returncode = os.waitstatus_to_exitcode(status)
@@ -247,7 +247,9 @@ def _gibby_chain(scores, folder, seed, iterations, d, keep):
     return *read['graphs'], reading, cpu - reading
 
 
-def gibby(sets, exact, budget, threads=4):
+def gibby(sets, exact, budget, threads=4, reversals=True):
+    """`reversals=False` leaves out its move that reverses an edge. It crashes in the constructed
+    problems, and in the traps it would do nothing: no edge is allowed in both directions."""
     if 'GIBBY' not in os.environ:
         raise RuntimeError('Set the variable GIBBY to the path of the program')
     d, chains = sets.num_variables, CHAINS['gibby']
@@ -259,7 +261,8 @@ def gibby(sets, exact, budget, threads=4):
 
         def batch(name, seed, iterations, keep=lambda i: False, count=chains):
             return list(pool.map(lambda c: _gibby_chain(scores, folder / f'{name}{c}', seed + c,
-                                                        iterations, d, keep), range(count)))
+                                                        iterations, d, keep, reversals),
+                                 range(count)))
         (_, _, reading, cpu), = batch('first', CALIBRATION_SEED, SHORT['gibby'], count=1)
         longer = max(SHORT['gibby'],
                      int(CALIBRATION * (budget / chains - reading) / (cpu / SHORT['gibby'])))

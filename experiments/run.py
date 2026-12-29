@@ -82,8 +82,11 @@ def main():
         try:
             if method in ('direct', 'gibbs'):
                 rows = competitors.gibbs(method, sets, exact, budget, cli.run, cli.threads)
-            elif method in ('gibby', 'ais'):
-                rows = getattr(competitors, method)(sets, exact, budget, cli.threads)
+            elif method == 'gibby':
+                rows = competitors.gibby(sets, exact, budget, cli.threads,
+                                         reversals=dataset is not None)
+            elif method == 'ais':
+                rows = competitors.ais(sets, exact, budget, cli.threads)
             elif dataset is None:
                 raise ValueError('BiDAG needs data: it cannot run on the constructed problems')
             else:

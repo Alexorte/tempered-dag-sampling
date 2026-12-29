@@ -223,12 +223,35 @@ def constructed_problems(methods):
     print(t.rename(NAMES).round(3).to_string())
 
 
+def stronger_traps(folder):
+    """One trap with larger and larger prizes (`experiments/stronger_traps.py`). Gibby is left out: in
+    the traps it can only use one of its three moves."""
+    files = sorted(Path(folder).glob('stronger_*.csv'))
+    if not files:
+        return
+    title('Stronger traps: runs, answers, wrong answers, failures and worst error; `outside`: median '
+          'number of chains\nthat never enter the zone of F; `barrier`: nats to enter it, with 14 and 20 '
+          'variables')
+    t = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    t = t[t['method'] != 'gibby']
+    t = t.assign(fails=t.error > TOLERANCE, answers=t.answers.astype(bool), barrier=10 * t.hot_barrier)
+    t['wrong'] = t.answers & t.fails
+    out = t.groupby(['method', 'factor']).agg(
+        barrier=('barrier', lambda b: ' and '.join(f'{x:g}' for x in sorted(b.round(6).unique()))),
+        runs=('error', 'size'), answers=('answers', 'sum'), wrong=('wrong', 'sum'),
+        fails=('fails', 'sum'), worst=('error', 'max'), outside=('only_rest', 'median'))
+    print(out.reindex([m for m in NAMES if m in set(t['method'])], level=0).rename(NAMES, level=0)
+          .round(3).to_string(na_rep='-'))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('folder', nargs='?', default=RESULTS)
-    methods, search = load(parser.parse_args().folder)
+    folder = parser.parse_args().folder
+    methods, search = load(folder)
     evaluation(methods, search)
     constructed_problems(methods)
+    stronger_traps(folder)
 
 
 if __name__ == '__main__':

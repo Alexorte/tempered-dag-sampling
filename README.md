@@ -26,6 +26,9 @@ an answer counted as wrong if some edge probability is off by more than 0.05:
 | BiDAG | 32 | 2 |
 
 Zero wrong answers out of 263 is not a guarantee: the 95 % interval of the rate goes up to 1.4 %.
+And both methods can be fooled: in problems built to hide a zone of high probability (*traps*), made stronger
+and stronger, tempered search starts to give wrong answers when the prizes of the trap are doubled, and tempered
+direct when they are multiplied by 8 (not up to 6).
 
 ## Install
 
@@ -93,6 +96,17 @@ of 4 cores (Asia) to hours (Hailfinder and Alarm).
 `--paper-budget` takes the budget from `results/search.csv` instead of running tempered search, and
 `--times 16` multiplies it, to see what the other methods do with more CPU.
 
+**The stronger traps**, done after the evaluation: a trap with a = 3, prizes 8 times larger and a hidden zone
+that weighs 50 %:
+
+```bash
+python -m experiments.stronger_traps 3 8 50 --methods search direct gibbs --runs 10
+```
+
+`results/stronger_traps.csv` also has runs of Gibby, but they are not a fair comparison and the paper does not
+use them: of its three moves, in a trap the first can never change the graph, and the second, which reverses
+an edge, makes the program crash and is turned off.
+
 The two external methods are not included:
 
 - **Gibby** (<https://github.com/sums-of-products/gibby>, GPL-3.0):
@@ -114,7 +128,7 @@ pytest -m slow         # a minute or two: repeats a result of the paper
 |---|---|
 | `tempered_dag/` | The two methods. `csrc/` has the sampler and the transition kernel in C |
 | `experiments/` | Data, exact posterior, constructed problems, the other methods, tables and figures |
-| `results/` | Results of the paper: one row per problem (`search.csv`) and per problem, method and share of the CPU (`methods.csv`) |
+| `results/` | Results of the paper: one row per problem (`search.csv`) and per problem, method and share of the CPU (`methods.csv`); the stronger traps, one row per run (`stronger_traps.csv`) |
 | `examples/`, `tests/` | An example and the tests |
 
 ## Licence and sources
