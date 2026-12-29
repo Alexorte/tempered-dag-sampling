@@ -42,11 +42,12 @@ def ess(x):
     c = _split(x)
     m, n, edges = c.shape
     z = _normal_ranks(c.reshape(m * n, edges)).reshape(m, n, edges)
-    z = z - z.mean(axis=1, keepdims=True)
+    chain_means = z.mean(axis=1)
+    z = z - chain_means[:, None]
     f = np.fft.rfft(z, n=2 * n, axis=1)
     acov = np.fft.irfft(f * np.conj(f), n=2 * n, axis=1)[:, :n] / n
     mean_var = acov[:, 0].mean(0) * n / (n - 1)
-    var_plus = mean_var * (n - 1) / n + z.mean(1).var(axis=0, ddof=1)
+    var_plus = mean_var * (n - 1) / n + chain_means.var(axis=0, ddof=1)
     with np.errstate(divide='ignore', invalid='ignore'):
         rho = 1 - (mean_var - acov.mean(0)) / var_plus
     rho[0] = 1

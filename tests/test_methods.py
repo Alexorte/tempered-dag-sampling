@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 from conftest import sample
 from reference import edge_probabilities
+from scipy.stats import norm, rankdata
 
 from tempered_dag import ParentSets, search, tempered_direct, tempered_search
 from tempered_dag.decision import halves, new_zone_probability, warnings
@@ -58,6 +59,32 @@ def test_diagnostics_see_a_chain_apart():
     assert rhat(x).max() < 1.01 and ess(x).min() > 1500
     x[0, :, 1] += 3
     assert rhat(x)[0] < 1.01 < 1.2 < rhat(x)[1]
+
+
+def test_ess_counts_the_variance_between_chains():
+    """Independent draws in chains with different means: the published formula, term by term."""
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=(4, 1000, 4)) + rng.normal(size=(4, 1, 4)) * [0, 0.2, 0.5, 5]
+    halves_ = np.concatenate([x[:, :500], x[:, 500:]])
+    ranks = rankdata(halves_.reshape(4000, 4), axis=0).reshape(8, 500, 4)
+    z = norm.ppf((ranks - 0.375) / 4000.25)
+    expected = []
+    for e in range(4):
+        within = z[:, :, e].var(axis=1, ddof=1).mean()
+        total = within * 499 / 500 + z[:, :, e].mean(axis=1).var(ddof=1)
+        lagged = np.mean([np.correlate(c - c.mean(), c - c.mean(), 'full')[499:] / 500
+                          for c in z[:, :, e]], axis=0)
+        rho = 1 - (within - lagged) / total
+        rho[0] = 1
+        smallest, tau = np.inf, -1.
+        for pair in rho[::2] + rho[1::2]:
+            if pair <= 0:
+                break
+            smallest = min(smallest, pair)
+            tau += 2 * smallest
+        expected.append(4000 / tau)
+    assert np.allclose(ess(x), expected)
+    assert ess(x)[0] > 3000 and ess(x)[3] < 10
 
 
 def test_solve_flow_without_weight_or_solution():
