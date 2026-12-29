@@ -122,7 +122,8 @@ AIS_MIN_ESS = 400
 
 def ais_run(sets, seeds, temperatures, threads):
     """Annealed importance sampling (Neal 2001): each run goes from the uniform distribution over
-    graphs to the posterior through `temperatures` steps, with d moves of Gibbs in each one."""
+    graphs to the posterior through `temperatures` steps, with d moves of Gibbs in each one. The
+    start is approximate: 10 d^2 moves of Gibbs with beta = 0 from the empty graph."""
     d, runs = sets.num_variables, len(seeds)
     betas = (np.arange(temperatures) / (temperatures - 1)) ** 4.
     log_w, rb, cpu = np.zeros(runs), np.zeros((runs, d, d)), np.zeros(runs)
