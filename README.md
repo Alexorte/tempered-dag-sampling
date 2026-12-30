@@ -35,7 +35,7 @@ direct when they are multiplied by 8 (not up to 6).
 Linux, Python 3.10 or later and `gcc`: the C code is compiled the first time it is used.
 
 ```bash
-git clone https://github.com/Alexorte/tempered-dag-sampling.git && cd tempered-dag-sampling
+git clone https://github.com/aortegaredondo/tempered-dag-sampling.git && cd tempered-dag-sampling
 pip install -e .                       # the two methods
 pip install -r requirements.txt        # the versions of the paper, for the experiments and tests
 ```
